@@ -10,6 +10,7 @@
   ];
   const signs = { needs: "M8 4.9v3.4M8 11v.2", done: "M5.3 8.2l1.9 1.9L10.8 6", working: "M8 4.9V8l2.2 1.5" };
   const demo = document.getElementById("demo"), bots = document.getElementById("bots");
+  const isStill = matchMedia("(prefers-reduced-motion: reduce)");
   let all, muted, isOpen, list, chat, isTouched;
   const reset = () => { all = agents.map((a, id) => ({ ...a, id })); muted = new Set(); isOpen = true; list = chat = null; isTouched = false; };
 
@@ -43,10 +44,15 @@
     const pill = `<button class="pill ${first ? "" : "calm"}" data-act="unfold">${badge}<span>${news ? `<small>${news.place} · ${news.task}<i>${news.time}</i></small><strong>${news.says}</strong>` : `<small>${working.length} working</small><strong>Nothing needs you</strong>`}</span></button>`;
     const window = chat && `<div class="chat" role="group" aria-label="${chat.task}"><b>${chat.tool}</b><p>${chat.says ?? "Still on it. I'll tell you when I'm done."}</p><div>${(chat.state === "working" ? ["OK"] : chat.answers).map((words) => button("answer", words)).join("")}</div></div>`;
     demo.innerHTML = `${isOpen ? rail : pill}${window ?? ""}<p class="hint">${isTouched ? button("reset", count ? "Start over" : "All caught up. Start over") : "This one works. Go on, press something."}</p>`;
-    bots.innerHTML = all.map((a) => {
-      const state = { earlier: "done", later: "needs" }[a.state] ?? a.state;
-      return `<svg class="bot ${state} ${muted.has(a.place) || a.state === "later" ? "away" : ""}"><use href="#bot-${state}"/></svg>`;
-    }).join("");
+    all.forEach((a, i) => {
+      const state = { earlier: "done", later: "needs" }[a.state] ?? a.state, figure = bots.children[i];
+      const kind = `${state}${muted.has(a.place) || a.state === "later" ? " away" : ""}`;
+      if (figure.className === kind) return;
+      figure.className = kind;
+      figure.src = `art/helper-${state}.webp`;
+      // A small jump shows which helper the press was about.
+      if (!isStill.matches) figure.animate({ transform: ["none", "translateY(-18px)", "none"] }, { duration: 380, easing: "ease-out" });
+    });
   };
 
   demo.addEventListener("click", ({ target }) => {
